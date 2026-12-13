@@ -1,0 +1,23 @@
+name: Build NeuralAmpModeler.clap for MPC
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ARM cross compiler
+        run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu cmake
+      - name: Build
+        run: |
+          cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/aarch64-mpc.cmake -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target nam
+      - name: Check it is a 64-bit ARM library
+        run: |
+          file build/clap/NeuralAmpModeler.clap
+          aarch64-linux-gnu-objdump -T build/clap/NeuralAmpModeler.clap | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NeuralAmpModeler-clap
+          path: build/clap/NeuralAmpModeler.clap
